@@ -1,3 +1,4 @@
+```kotlin
 package com.example.ui
 
 import androidx.compose.animation.animateContentSize
@@ -136,6 +137,7 @@ fun ConnectionGateScreen(
                 )
             }
         }
+
         Text(
             text = "Comptes connectés (${session.connectedCount}/2)",
             style = MaterialTheme.typography.titleMedium,
@@ -174,7 +176,10 @@ fun ConnectionGateScreen(
             border = BorderStroke(1.dp, ObsidianBorder),
             modifier = Modifier.fillMaxWidth()
         ) {
-            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(
+                modifier = Modifier.padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                 PermissionRow(
                     label = "Notifications",
                     granted = permissions.notificationsGranted,
@@ -184,7 +189,9 @@ fun ConnectionGateScreen(
                         }
                     }
                 )
+
                 HorizontalDivider(color = ObsidianBorder)
+
                 PermissionRow(
                     label = "Bulle flottante (Superposition)",
                     granted = permissions.overlayGranted,
@@ -196,7 +203,9 @@ fun ConnectionGateScreen(
                         context.startActivity(intent)
                     }
                 )
+
                 HorizontalDivider(color = ObsidianBorder)
+
                 PermissionRow(
                     label = "Batterie sans restriction",
                     granted = permissions.batteryIgnored,
@@ -223,8 +232,13 @@ fun ConnectionGateScreen(
                     contentColor = ObsidianBg
                 )
             ) {
-                Text("Démarrer le travail", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                Text(
+                    "Démarrer le travail",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 14.sp
+                )
             }
+
             OutlinedButton(
                 onClick = onUnlockBrowser,
                 modifier = Modifier
@@ -262,6 +276,20 @@ fun ConnectionGateScreen(
         )
     }
 
+    // Affichage de la fenêtre de connexion
+    activeModal?.let { target ->
+        AccountLoginModal(
+            target = target,
+            factory = webViewFactory,
+            onConfirmed = {
+                onConfirmAccount(target)
+                activeModal = null
+            },
+            onDismiss = {
+                activeModal = null
+            }
+        )
+    }
 }
 
 @Composable
@@ -275,15 +303,23 @@ private fun AccountRowCard(
     Surface(
         color = ObsidianSurface,
         shape = RoundedCornerShape(20.dp),
-        border = BorderStroke(1.dp, if (connected) SuccessGreen.copy(alpha = 0.35f) else ObsidianBorder),
-        modifier = Modifier.fillMaxWidth().animateContentSize()
+        border = BorderStroke(
+            1.dp,
+            if (connected) SuccessGreen.copy(alpha = 0.35f) else ObsidianBorder
+        ),
+        modifier = Modifier
+            .fillMaxWidth()
+            .animateContentSize()
     ) {
         Row(
             modifier = Modifier.padding(14.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Surface(color = ObsidianElevated, shape = RoundedCornerShape(12.dp)) {
+            Surface(
+                color = ObsidianElevated,
+                shape = RoundedCornerShape(12.dp)
+            ) {
                 Text(
                     text = title.take(1),
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
@@ -291,15 +327,22 @@ private fun AccountRowCard(
                     color = PrOrangeAccent
                 )
             }
+
             Spacer(modifier = Modifier.width(12.dp))
+
             Column(modifier = Modifier.weight(1f)) {
-                Text(text = title, style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = TextPrimary
+                )
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
                     color = if (connected) SuccessGreen else TextMuted
                 )
             }
+
             if (connected) {
                 TextButton(onClick = onReset) {
                     Text("Déconnecter", color = BlockedRose, fontSize = 12.sp)
@@ -313,7 +356,11 @@ private fun AccountRowCard(
                         contentColor = ObsidianBg
                     )
                 ) {
-                    Text("Connecter", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    Text(
+                        "Connecter",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 12.sp
+                    )
                 }
             }
         }
@@ -332,13 +379,18 @@ private fun PermissionRow(
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = label, style = MaterialTheme.typography.bodyMedium, color = TextPrimary)
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodyMedium,
+                color = TextPrimary
+            )
             Text(
                 text = if (granted) "Autorisée" else "À activer",
                 style = MaterialTheme.typography.bodySmall,
                 color = if (granted) SuccessGreen else BlockedRose
             )
         }
+
         if (!granted) {
             OutlinedButton(
                 onClick = onRequest,
@@ -350,3 +402,4 @@ private fun PermissionRow(
         }
     }
 }
+```
