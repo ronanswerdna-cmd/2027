@@ -16,6 +16,15 @@ object CryptoMGConfig {
 
     const val SUPABASE_ANON_KEY =
         "sb_publishable_yhYqWhkyhDwt-t_wTtvdkg_Nzlhn7ap"
+    
+    // Airtel Money
+    const val AIRTEL_NUMBER = "0330910425"
+    const val AIRTEL_NAME = "RONANANDREWS"
+
+    // MVola
+    const val MVOLA_NUMBER = "0387203022"
+    const val MVOLA_NAME = "RATSIMAZAFY RONAN ANDREWS"
+
 
     const val FACEBOOK_PROFILE_URL =
         "https://www.facebook.com/profile.php?id=61586812282195"
@@ -23,7 +32,7 @@ object CryptoMGConfig {
     const val DEFAULT_CONTACT_LABEL =
         "Contacter Crypto MG sur Facebook"
 
-    const val DEFAULT_CONTACT_URL = FACEBOOK_PROFILE_URL
+    const val DEFAULT_CONTACT_URL = https://www.facebook.com/profile.php?id=6158681228219
 }
 
 class CryptoMGBackendClient(context: Context) {
