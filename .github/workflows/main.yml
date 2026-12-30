@@ -25,35 +25,38 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Install Android SDK packages
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          cmdline-tools-version: '12266719'
+          packages: 'platform-tools,platforms;android-35,build-tools;35.0.0'
+          accept-android-sdk-licenses: true
+
+      - name: Verify Android SDK
         run: |
-          sdkmanager --licenses
-          sdkmanager "platform-tools"
-          sdkmanager "platforms;android-35"
-          sdkmanager "build-tools;35.0.0"
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          which sdkmanager
+          sdkmanager --list_installed
 
       - name: Locate Gradle Wrapper
+        id: gradle
+        shell: bash
         run: |
-          echo "Recherche du fichier gradlew..."
-          find . -type f -name gradlew
+          if [ -f "./gradlew" ]; then
+            echo "wrapper=./gradlew" >> "$GITHUB_OUTPUT"
+          elif [ -f "./android/gradlew" ]; then
+            echo "wrapper=android/gradlew" >> "$GITHUB_OUTPUT"
+          else
+            echo "ERROR: Gradle Wrapper introuvable."
+            find . -type f -name gradlew
+            exit 1
+          fi
 
       - name: Build Debug APK
         shell: bash
         run: |
-          if [ -f "./gradlew" ]; then
-            chmod +x ./gradlew
-            ./gradlew --no-daemon :app:assembleDebug
-
-          elif [ -f "./android/gradlew" ]; then
-            chmod +x ./android/gradlew
-            cd android
-            ./gradlew --no-daemon :app:assembleDebug
-
-          else
-            echo "ERREUR : Gradle Wrapper introuvable."
-            echo "Le fichier gradlew doit être présent dans le dépôt."
-            exit 1
-          fi
+          chmod +x "${{ steps.gradle.outputs.wrapper }}"
+          "${{ steps.gradle.outputs.wrapper }}" --no-daemon :app:assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
