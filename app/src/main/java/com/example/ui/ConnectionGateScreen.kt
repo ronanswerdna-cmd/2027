@@ -1,4 +1,3 @@
-```kotlin
 package com.example.ui
 
 import androidx.compose.animation.animateContentSize
@@ -402,4 +401,3 @@ private fun PermissionRow(
         }
     }
 }
-```
