@@ -16,54 +16,96 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      # 1. Récupération du dépôt
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Java JDK 21
+      # 2. Installation de Java
+      - name: Setup Java 21
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
 
-       - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-        with:
-          cmdline-tools-version: '12266719'
-          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
-          accept-android-sdk-licenses: true
-
-      - name: Verify Android SDK
-        run: |
-          echo "ANDROID_HOME=$ANDROID_HOME"
-          which sdkmanager
-          sdkmanager --list_installed
-
-      - name: Locate Gradle Wrapper
-        id: gradle
+      # 3. Vérification Android SDK
+      - name: Locate Android SDK
+        id: android
         shell: bash
         run: |
-          if [ -f "./gradlew" ]; then
-            echo "wrapper=./gradlew" >> "$GITHUB_OUTPUT"
-          elif [ -f "./android/gradlew" ]; then
-            echo "wrapper=android/gradlew" >> "$GITHUB_OUTPUT"
-          else
-            echo "ERROR: Gradle Wrapper introuvable."
-            find . -type f -name gradlew
+          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+
+          SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" \
+            -type f -name sdkmanager 2>/dev/null | sort -V | tail -n 1)"
+
+          if [ -z "$SDKMANAGER" ]; then
+            echo "ERREUR : sdkmanager introuvable."
             exit 1
           fi
 
-      - name: Build Debug APK
+          echo "sdkmanager trouvé : $SDKMANAGER"
+          echo "sdkmanager=$SDKMANAGER" >> "$GITHUB_OUTPUT"
+
+      # 4. Installation des packages Android
+      - name: Install Android SDK packages
         shell: bash
         run: |
-          chmod +x "${{ steps.gradle.outputs.wrapper }}"
-          "${{ steps.gradle.outputs.wrapper }}" --no-daemon :app:assembleDebug
+          SDKMANAGER="${{ steps.android.outputs.sdkmanager }}"
 
+          yes | "$SDKMANAGER" --licenses || true
+
+          "$SDKMANAGER" --install \
+            "platform-tools" \
+            "platforms;android-35" \
+            "build-tools;35.0.0"
+
+      # 5. Vérification de la configuration Gradle
+      - name: Detect Gradle version
+        id: gradle_version
+        shell: bash
+        run: |
+          FILE="gradle/wrapper/gradle-wrapper.properties"
+
+          if [ ! -f "$FILE" ]; then
+            echo "ERREUR : gradle-wrapper.properties introuvable."
+            find gradle -maxdepth 3 -type f
+            exit 1
+          fi
+
+          URL=$(grep '^distributionUrl=' "$FILE" | sed 's/^distributionUrl=//')
+
+          VERSION=$(echo "$URL" | sed -E 's/.*gradle-([0-9]+\.[0-9]+(\.[0-9]+)?)-.*/\1/')
+
+          if [ -z "$VERSION" ] || [ "$VERSION" = "$URL" ]; then
+            echo "ERREUR : version Gradle impossible à détecter."
+            exit 1
+          fi
+
+          echo "Version Gradle détectée : $VERSION"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      # 6. Installation de la version Gradle du projet
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: ${{ steps.gradle_version.outputs.version }}
+
+      # 7. Vérification des fichiers du projet
+      - name: Verify project files
+        run: |
+          echo "Vérification du module Android..."
+          test -f settings.gradle.kts
+          test -f app/build.gradle.kts
+          test -f gradle/libs.versions.toml
+
+      # 8. Compilation APK
+      - name: Build Debug APK
+        run: gradle --no-daemon :app:assembleDebug
+
+      # 9. Publication APK
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: PR-WORK-APK
-          path: |
-            app/build/outputs/apk/debug/*.apk
-            android/app/build/outputs/apk/debug/*.apk
+          path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
