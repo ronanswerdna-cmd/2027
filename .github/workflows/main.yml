@@ -66,7 +66,7 @@ jobs:
       - name: Verify APK
         shell: bash
         run: |
-          APK="app/build/outputs/apk/debug/app-debug.apk"
+          APK=$(find app/build/outputs/apk/debug -type f -name "*.apk" | head -n 1)
 
           if [ ! -f "$APK" ]; then
             echo "ERREUR : APK introuvable."
@@ -82,6 +82,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: PR-WORK-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
