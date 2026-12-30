@@ -16,96 +16,72 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      # 1. Récupération du dépôt
+      # 1. Télécharger le projet
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      # 2. Installation de Java
-      - name: Setup Java 21
+      # 2. Installer Java 17
+      - name: Setup Java JDK 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '17'
 
-      # 3. Vérification Android SDK
-      - name: Locate Android SDK
-        id: android
-        shell: bash
-        run: |
-          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+      # 3. Installer Android SDK
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+          accept-android-sdk-licenses: true
 
-          SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" \
-            -type f -name sdkmanager 2>/dev/null | sort -V | tail -n 1)"
-
-          if [ -z "$SDKMANAGER" ]; then
-            echo "ERREUR : sdkmanager introuvable."
-            exit 1
-          fi
-
-          echo "sdkmanager trouvé : $SDKMANAGER"
-          echo "sdkmanager=$SDKMANAGER" >> "$GITHUB_OUTPUT"
-
-      # 4. Installation des packages Android
-      - name: Install Android SDK packages
-        shell: bash
-        run: |
-          SDKMANAGER="${{ steps.android.outputs.sdkmanager }}"
-
-          yes | "$SDKMANAGER" --licenses || true
-
-          "$SDKMANAGER" --install \
-            "platform-tools" \
-            "platforms;android-35" \
-            "build-tools;35.0.0"
-
-      # 5. Vérification de la configuration Gradle
-      - name: Detect Gradle version
-        id: gradle_version
-        shell: bash
-        run: |
-          FILE="gradle/wrapper/gradle-wrapper.properties"
-
-          if [ ! -f "$FILE" ]; then
-            echo "ERREUR : gradle-wrapper.properties introuvable."
-            find gradle -maxdepth 3 -type f
-            exit 1
-          fi
-
-          URL=$(grep '^distributionUrl=' "$FILE" | sed 's/^distributionUrl=//')
-
-          VERSION=$(echo "$URL" | sed -E 's/.*gradle-([0-9]+\.[0-9]+(\.[0-9]+)?)-.*/\1/')
-
-          if [ -z "$VERSION" ] || [ "$VERSION" = "$URL" ]; then
-            echo "ERREUR : version Gradle impossible à détecter."
-            exit 1
-          fi
-
-          echo "Version Gradle détectée : $VERSION"
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-
-      # 6. Installation de la version Gradle du projet
-      - name: Setup Gradle
+      # 4. Installer Gradle 8.9
+      - name: Setup Gradle 8.9
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: ${{ steps.gradle_version.outputs.version }}
+          gradle-version: '8.9'
 
-      # 7. Vérification des fichiers du projet
-      - name: Verify project files
+      # 5. Vérifier les fichiers du projet
+      - name: Verify project structure
+        shell: bash
         run: |
-          echo "Vérification du module Android..."
+          echo "Verification du projet PR Work..."
+
           test -f settings.gradle.kts
-          test -f app/build.gradle.kts
+          test -f build.gradle.kts
           test -f gradle/libs.versions.toml
+          test -f app/build.gradle.kts
 
-      # 8. Compilation APK
+          echo "Tous les fichiers principaux sont présents."
+
+      # 6. Vérifier Gradle
+      - name: Verify Gradle
+        run: gradle --version
+
+      # 7. Construire APK
       - name: Build Debug APK
-        run: gradle --no-daemon :app:assembleDebug
+        run: |
+          gradle --no-daemon :app:assembleDebug
 
-      # 9. Publication APK
+      # 8. Vérifier APK
+      - name: Verify APK
+        shell: bash
+        run: |
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+
+          if [ ! -f "$APK" ]; then
+            echo "ERREUR : APK introuvable."
+            find app/build/outputs -type f -name "*.apk"
+            exit 1
+          fi
+
+          echo "APK généré avec succès."
+          ls -lh "$APK"
+
+      # 9. Publier APK
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: PR-WORK-APK
-          path: app/build/outputs/apk/debug/*.apk
+          path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
